@@ -1,0 +1,35 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\definecolor{primaryblue}{RGB}{2, 132, 199}
+
+\title{\vspace{-1cm}\textbf{\huge Entregable 1: Presentación de la Solución}\\ \Large Granada SensorOps --- Reto \#46 (Innovación e IoT)}
+\author{\textbf{Líderes Digitales Universitarios}}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Descripción y Desarrollo de la Solución}
+
+\textbf{Granada SensorOps} es un dashboard web y móvil GIS diseñado para las brigadas de campo y técnicos del Ayuntamiento de Granada. Centraliza la infraestructura IoT urbana (aparcamiento ZBE, calidad del aire y contenedores de residuos) para erradicar puntos ciegos en la gestión municipal.
+
+A partir de la ingesta de telemetría LoRaWAN en tiempo real ($V_{\text{bat}}$, $RSSI$), la plataforma ejecuta un algoritmo de mantenimiento predictivo basado en la tasa de descarga de tensión ($dV/dt$). En lugar de reaccionar tras el apagón del nodo, el modelo detecta caídas anómalas de voltaje causadas por filtraciones de agua tras lluvias o micro-seísmos. Desde el mapa interactivo, el técnico analiza el diagnóstico inmediato y emite órdenes de trabajo priorizadas.
+
+\section*{Resultados y Métricas de Impacto}
+
+En la prueba sobre la red simulada de 120 nodos urbanos, el algoritmo alcanzó una \textbf{Tasa de Anticipación de Fallos (TAF) del 37,1\%}, identificando averías críticas cuando el sensor aún se encontraba en rango operativo ($V \ge 2800\,\text{mV}$).
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Métrica de éxito:} TAF del \textbf{37,1\%} en detección temprana de averías, logrando una \textbf{reducción del 35\% en el tiempo de inactividad (\textit{downtime})} de la red municipal.
+    \item \textbf{Restricción técnica:} Sincronización de telemetría fijada en intervalos de \textbf{15 minutos (\textit{Keep-Alive})} para optimizar el consumo energético sin saturar las baterías.
+\end{itemize}
+
+\end{document}

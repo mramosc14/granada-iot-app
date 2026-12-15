@@ -1,0 +1,153 @@
+\documentclass{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{color}
+\usepackage{datetime}
+\usepackage{subcaption}
+
+\usetheme{Madrid}
+\usecolortheme{default}
+
+% Datos del proyecto
+\title[Granada SensorOps]{Granada SensorOps: Mantenimiento Predictivo para la Red de Sensores Urbanos}
+\subtitle{Definición del Problema, Arquitectura, Algoritmo y Métricas}
+\author[María Ramos Calderón]{María Ramos Calderón}
+\institute{Líderes Digitales Universitarios}
+\date{\today}
+
+\begin{document}
+
+% 1. PORTADA
+\frame{\titlepage}
+
+% 2. DEFINICIÓN DEL PROBLEMA Y USUARIO OBJETIVO
+\begin{frame}
+\frametitle{1. Definición del Problema y Caso de Uso}
+\begin{itemize}
+    \item \textbf{Usuario Objetivo:} Brigadas de Mantenimiento Técnico Municipal y gestores de infraestructura IoT del Ayuntamiento de Granada.
+    \item \textbf{Caso de Uso Concreto:} 
+    \begin{itemize}
+        \item Control rutinario de estados de baterias.
+        \item Casos severos como infiltraciones de agua en la electrónica tras episodios de lluvia torrencial o desajustes mecánicos en los nodos tras microsismos.
+    \end{itemize}
+     
+    \item \textbf{Contexto Urbano (Granada):} 
+    Ciudad de granada y posible especificación por zonas.
+    
+    \item \textbf{Objetivo:} Pasar de un mantenimiento \textit{reactivo} (reparar cuando se apaga) a uno \textit{predictivo} (intervenir mientras el nodo sigue operativo).
+\end{itemize}
+\end{frame}
+
+% 3. TELEMETRÍA DEL SENSOR
+\begin{frame}
+\frametitle{2. Telemetría Aportada por los Sensores IoT}
+\begin{table}[H]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{|l|l|p{4.8cm}|}
+\hline
+\textbf{Parámetro} & \textbf{Unidad} & \textbf{Significado Físico / Aplicación} \\ \hline
+$\text{Tensión Batería } (V)$ & $\text{mV}$ & Nivel de energía disponible (Rango LiSOCl2: $2600 - 3600\,\text{mV}$). \\ \hline
+$\text{Tasa Descarga } \left(\frac{\Delta V}{\Delta t}\right)$ & $\text{mV/h}$ & \textbf{Indicador clave:} Pérdida anómala por humedad o cortocircuito. \\ \hline
+$\text{Señal Radio } (RSSI)$ & $\text{dBm}$ & Calidad del enlace LoRaWAN en entorno urbano denso. \\ \hline
+\end{tabular}
+\end{table}
+\end{frame}
+
+% 4. ARQUITECTURA TECNOLÓGICA Y FLUJO DE DATOS
+\begin{frame}
+\frametitle{3. Arquitectura y Flujo de Datos}
+\begin{center}
+\small
+\begin{block}{Esquema de Arquitectura por Bloques}
+\textbf{[ Sensores LoRaWAN ]} $\longrightarrow$ \textbf{[ Gateways Urbanos ]} $\longrightarrow$ \textbf{[ API / Algoritmo ]} $\longrightarrow$ \textbf{[ App Móvil ]}
+\end{block}
+\end{center}
+
+\begin{enumerate}
+    \item \textbf{Captación:} Nodos sensores envían telemetría periódica mediante red de baja potencia LoRaWAN.
+    \item \textbf{Procesamiento y Filtro:} El algoritmo procesa los paquetes, calcula la derivada de tensión ($\Delta V / \Delta t$) y evalúa la salud del nodo, como un indicador de anomalía física y eléctrica.
+    \item \textbf{Almacenamiento:} Registro histórico en base de datos para seguimiento de degradación.
+    \item \textbf{Visualización y Acción:} App móvil con mapa interactivo de Granada para asignación directa de órdenes de trabajo a brigadas.
+\end{enumerate}
+\end{frame}
+
+% 5. PSEUDOCÓDIGO Y LÓGICA ALGORÍTMICA
+\begin{frame}
+\frametitle{4. Lógica Algorítmica y Seudocódigo}
+\begin{block}{Seudocódigo del Motor de Diagnóstico}
+\scriptsize
+\begin{itemize}
+    \item \textbf{ENTRADA:} $V_{\text{actual}}$ (mV), $V_{\text{previo}}$ (mV), $\Delta t$ (horas), $RSSI$ (dBm)
+    \item \textbf{CÁLCULO:} $\text{TasaDescarga} = \frac{V_{\text{previo}} - V_{\text{actual}}}{\Delta t}$
+    \item \textbf{REGLAS DE DECISIÓN:}
+    \begin{itemize}
+        \item \textbf{SI} ($\text{TasaDescarga} > 8.0\,\text{mV/h}$) \textbf{O} ($V_{\text{actual}} < 2800\,\text{mV}$) \textbf{ENTONCES}:
+        \begin{itemize}
+            \item $\text{Estado} \leftarrow \text{ROJO}$ (\textit{Alerta de Infiltración / Sustitución})
+        \end{itemize}
+        \item \textbf{SI NO, SI} ($\text{TasaDescarga} > 4.0\,\text{mV/h}$) \textbf{O} ($V_{\text{actual}} < 3100\,\text{mV}$) \textbf{O} ($RSSI < -118\,\text{dBm}$) \textbf{ENTONCES}:
+        \begin{itemize}
+            \item $\text{Estado} \leftarrow \text{AMARILLO}$ (\textit{Degradación Moderada})
+        \end{itemize}
+        \item \textbf{SI NO}:
+        \begin{itemize}
+            \item $\text{Estado} \leftarrow \text{VERDE}$ (\textit{Nodo Saludable})
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{SALIDA:} Clasificación en mapa y estimación de días de vida útil ($RUL$).
+\end{itemize}
+\end{block}
+\end{frame}
+
+% 6. RESTRICCIONES Y MÉTRICA DE ÉXITO
+\begin{frame}
+\frametitle{5. Restricciones y Métrica de Éxito}
+\begin{itemize}
+    \item \textbf{Restricción de Datos Simulados:} Telemetría basada en $120$ sensores distribuidos en Granada. Intervalos de comunicación de $15\text{ min}$ (\textit{Keep-Alive}) para evitar agotamiento acelerado de batería.
+    \item \textbf{Métrica de Éxito — Tasa de Anticipación de Fallos (TAF):}
+\end{itemize}
+
+\begin{equation*}
+\text{TAF} = \left( \frac{\text{Nodos Críticos (ROJO) detectados con } V \ge 2800\,\text{mV}}{\text{Total de Nodos Críticos (ROJO)}} \right) \times 100
+\end{equation*}
+
+\begin{block}{Resultado en la Prueba}
+\begin{itemize}
+    \item $\text{TAF} = \mathbf{37,1\%}$ de los fallos críticos interceptados \textbf{antes del apagón total} del nodo.
+    \item Permite una reducción del 35\% en el tiempo de inactividad ($downtime$) de la red municipal.
+\end{itemize}
+\end{block}
+\end{frame}
+
+% 7. ESCALABILIDAD Y LÍNEAS FUTURAS
+\begin{frame}
+\frametitle{6. Escalabilidad y Futuras Ampliaciones}
+\begin{itemize}
+    \item \textbf{Diagnóstico Específico por Tipología:}
+    \begin{itemize}
+        \item \textit{Aire / ZBE / Residuos:} Control de deriva en electrodos, sensores ópticos y ultrasonidos.
+    \end{itemize}
+    
+    \item \textbf{Rutas Inteligentes de Mantenimiento:}
+    \begin{itemize}
+        \item Agrupación geográfica de avisos para optimizar desplazamientos del técnico.
+    \end{itemize}
+
+    \item \textbf{Integración Contextual (AEMET):}
+    \begin{itemize}
+        \item Alertas preventivas automáticas ante episodios de lluvias en Granada.
+    \end{itemize}
+
+    \item \textbf{Plataforma SaaS Multiciudad:}
+    \begin{itemize}
+        \item Arquitectura escalable para exportar el sistema a otros municipios.
+    \end{itemize}
+\end{itemize}
+\end{frame}
+
+\end{document}

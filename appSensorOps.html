@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Granada SensorOps - Dashboard Operativo</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+    body { background: #0f172a; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; color: #1e293b; }
+    
+    /* Marco de Smartphone con fondo blanco */
+    .phone {
+      width: 360px;
+      height: 720px;
+      background: #ffffff;
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 10px solid #1e293b;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    /* Barra Superior */
+    .status-bar {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 16px 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .status-bar span { font-size: 11px; background: #1e293b; padding: 3px 8px; border-radius: 12px; color: #94a3b8; }
+    
+    /* Estructura de Pantallas */
+    .screen { display: none; flex: 1; padding: 18px; flex-direction: column; justify-content: space-between; overflow-y: auto; background: #ffffff; }
+    .screen.active { display: flex; }
+    
+    /* Componentes Tipográficos y Tarjetas */
+    h2 { font-size: 19px; color: #0f172a; font-weight: 800; margin-bottom: 4px; }
+    p { font-size: 12px; color: #64748b; line-height: 1.4; margin-bottom: 14px; }
+    
+    .card { background: #f8fafc; border-radius: 14px; padding: 14px; border: 1px solid #e2e8f0; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; }
+    .badge-blue { background: #e0f2fe; color: #0284c7; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-yellow { background: #fef9c3; color: #a16207; }
+    .badge-red { background: #fee2e2; color: #b91c1c; }
+    
+    label { font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 5px; text-transform: uppercase; }
+
+    select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      margin-bottom: 14px;
+      font-size: 13px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      font-weight: 500;
+    }
+
+    /* Botones */
+    .btn {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      width: 100%;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:active { background: #0369a1; transform: scale(0.99); }
+    .btn-outline { background: transparent; color: #64748b; border: 1px solid #cbd5e1; }
+
+    /* Estilos del Mapa (Pantalla 2) */
+    .map-container {
+      width: 100%;
+      height: 380px;
+      background: #e2e8f0;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+
+    .map-bg {
+      width: 100%;
+      height: 100%;
+      background-color: #f1f5f9;
+      background-image: 
+        radial-gradient(#cbd5e1 1.5px, transparent 1.5px),
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+      background-size: 20px 20px, 40px 40px, 40px 40px;
+      position: absolute;
+    }
+
+    /* Elementos Geográficos Simulados de Granada */
+    .map-river {
+      position: absolute;
+      width: 120%;
+      height: 12px;
+      background: #93c5fd;
+      top: 55%;
+      left: -10%;
+      transform: rotate(-12deg);
+      opacity: 0.6;
+      border-radius: 10px;
+    }
+    
+    .map-label {
+      position: absolute;
+      font-size: 9px;
+      font-weight: 800;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Pines de Sensores */
+    .sensor-pin {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sensor-pin:hover { transform: scale(1.3); z-index: 10; }
+    .pin-green { background: #22c55e; }
+    .pin-yellow { background: #eab308; }
+    .pin-red { background: #ef4444; animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    /* Telemetría (Pantalla 3) */
+    .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .metric-card { background: #f1f5f9; padding: 10px; border-radius: 10px; text-align: center; }
+    .metric-title { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+    .metric-value { font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <div class="phone">
+    <div class="status-bar">
+      <span>GRANADA</span>
+      SensorOps v1.0
+      <span>Técnicos</span>
+    </div>
+
+    <!-- PANTALLA 1: SELECCIÓN DE FILTROS PARA TÉCNICOS -->
+    <div id="screen1" class="screen active">
+      <div>
+        <span class="badge badge-blue">Panel de Campo</span>
+        <h2>Gestión de Red IoT</h2>
+        <p>Selecciona la tipología de sensor y el distrito para acceder al mapa de inspección técnica.</p>
+        
+        <div class="card">
+          <label>Tipo de Sensor:</label>
+          <select id="sensorType">
+            <option value="TODOS">Todos los tipos (120 Nodos)</option>
+            <option value="Aparcamiento">🅿️ Aparcamiento ZBE (50%)</option>
+            <option value="Calidad Aire">🍃 Calidad del Aire (30%)</option>
+            <option value="Residuos">🗑️ Llenado Contenedores (20%)</option>
+          </select>
+
+          <label>Distrito / Zona:</label>
+          <select id="zoneSelect">
+            <option value="TODAS">Toda Granada</option>
+            <option value="Centro">Centro / Recogidas</option>
+            <option value="Albaicín">Albaicín / Sacromonte</option>
+            <option value="Zaidín">Zaidín / PTS</option>
+            <option value="Chana">Chana</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- BOTÓN CONTINUAR -->
+      <button class="btn" onclick="goToScreen(2)">Continuar ➔</button>
+    </div>
+
+    <!-- PANTALLA 2: MAPA DE GRANADA Y PUNTOS -->
+    <div id="screen2" class="screen">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h2>Mapa de Nodos</h2>
+          <span id="activeFilterBadge" class="badge badge-blue">Todos</span>
+        </div>
+        <p style="margin-bottom: 8px;">Selecciona un sensor para consultar su telemetría y emitir orden de revisión.</p>
+
+        <!-- Contenedor del Mapa Simulado -->
+        <div class="map-container">
+          <div class="map-bg"></div>
+          <div class="map-river"></div>
+          
+          <div class="map-label" style="top: 20%; left: 60%;">Albaicín</div>
+          <div class="map-label" style="top: 45%; left: 35%;">Centro</div>
+          <div class="map-label" style="top: 75%; left: 50%;">Zaidín</div>
+
+          <!-- Pines de Sensores en Granada -->
+          <div class="sensor-pin pin-green" style="top: 25%; left: 65%;" onclick="selectSensor('GR-IOT-102', 'Residuos', 'Albaicín', 'VERDE', 3450, 0.8, -88)" title="Sensor Albaicín"></div>
+          <div class="sensor-pin pin-yellow" style="top: 40%; left: 25%;" onclick="selectSensor('GR-IOT-106', 'Aparcamiento', 'Chana', 'AMARILLO', 3047, 4.6, -119)" title="Sensor Chana"></div>
+          <div class="sensor-pin pin-red" style="top: 48%; left: 42%;" onclick="selectSensor('GR-IOT-110', 'Calidad Aire', 'Centro - Gran Vía', 'ROJO', 3191, 12.4, -112)" title="Sensor Centro Crítico"></div>
+          <div class="sensor-pin pin-green" style="top: 55%; left: 50%;" onclick="selectSensor('GR-IOT-105', 'Aparcamiento', 'Centro - Recogidas', 'VERDE', 3547, 1.1, -75)" title="Sensor Recogidas"></div>
+          <div class="sensor-pin pin-yellow" style="top: 70%; left: 55%;" onclick="selectSensor('GR-IOT-109', 'Calidad Aire', 'Zaidín', 'AMARILLO', 2876, 6.0, -90)" title="Sensor Zaidín"></div>
+          <div class="sensor-pin pin-red" style="top: 80%; left: 40%;" onclick="selectSensor('GR-IOT-115', 'Residuos', 'Zaidín Sur', 'ROJO', 2762, 14.1, -122)" title="Sensor Zaidín Crítico"></div>
+        </div>
+
+        <!-- Leyenda -->
+        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; font-weight: 700; color: #64748b;">
+          <span>🟢 OK (44)</span>
+          <span>🟡 Revisa Tasa (41)</span>
+          <span>🔴 Alerta Crítica (35)</span>
+        </div>
+      </div>
+
+      <button class="btn btn-outline" onclick="goToScreen(1)" style="margin-top: 10px;">⬅ Volver a Filtros</button>
+    </div>
+
+    <!-- PANTALLA 3: DETALLE Y TELEMETRÍA DEL SENSOR -->
+    <div id="screen3" class="screen">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span id="sensorCode" style="font-weight: 800; font-size: 14px; color: #64748b;">GR-IOT-110</span>
+          <span id="sensorStatusBadge" class="badge badge-red">ROJO - CRÍTICO</span>
+        </div>
+        
+        <h2 id="sensorTypeTitle">Calidad del Aire</h2>
+        <p id="sensorLocation" style="margin-bottom: 8px;">📍 Centro - Gran Vía de Colón</p>
+
+        <!-- Estado de Diagnóstico -->
+        <div class="card" id="diagnosticCard" style="background: #fee2e2; border: 1px solid #fca5a5;">
+          <strong style="color: #991b1b; font-size: 12px; display: block; margin-bottom: 2px;">⚠️ Alerta de Infiltración / Anomalía Física</strong>
+          <p style="color: #7f1d1d; font-size: 11px; margin: 0;">Pérdida de tensión acelerada. Se recomienda revisión de estanqueidad o reemplazo de sello.</p>
+        </div>
+
+        <!-- Métricas Físicas del Sensor -->
+        <div class="metric-grid">
+          <div class="metric-card">
+            <div class="metric-title">Tensión Batería</div>
+            <div id="mBattery" class="metric-value">3191 mV</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Tasa Descarga</div>
+            <div id="mRate" class="metric-value" style="color: #dc2626;">12.4 mV/h</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Señal RSSI</div>
+            <div id="mRssi" class="metric-value">-112 dBm</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-title">Estimación Operativa</div>
+            <div id="mRul" class="metric-value">3 Días</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <button class="btn" onclick="alert('Orden de mantenimiento preventivo asignada a tu perfil de técnico.')" style="margin-bottom: 6px;">Emitir Orden de Trabajo ➔</button>
+        <button class="btn btn-outline" onclick="goToScreen(2)">⬅ Volver al Mapa</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function goToScreen(num) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen' + num).classList.add('active');
+      
+      if(num === 2) {
+        const type = document.getElementById('sensorType').value;
+        document.getElementById('activeFilterBadge').innerText = type === 'TODOS' ? 'Toda la Red' : type;
+      }
+    }
+
+    function selectSensor(code, type, location, status, mv, rate, rssi) {
+      document.getElementById('sensorCode').innerText = code;
+      document.getElementById('sensorTypeTitle').innerText = type;
+      document.getElementById('sensorLocation').innerText = '📍 ' + location;
+      
+      document.getElementById('mBattery').innerText = mv + ' mV';
+      document.getElementById('mRate').innerText = rate + ' mV/h';
+      document.getElementById('mRssi').innerText = rssi + ' dBm';
+      
+      const badge = document.getElementById('sensorStatusBadge');
+      const diag = document.getElementById('diagnosticCard');
+      
+      if(status === 'ROJO') {
+        badge.className = 'badge badge-red';
+        badge.innerText = '🔴 CRÍTICO / ALERTA';
+        diag.style.background = '#fee2e2';
+        diag.style.borderColor = '#fca5a5';
+        diag.innerHTML = '<strong style="color: #991b1b; font-size: 12px; display: block; margin-bottom: 2px;">⚠️ Alerta de Infiltración / Anomalía Física</strong><p style="color: #7f1d1d; font-size: 11px; margin: 0;">Pérdida de tensión acelerada ('+rate+' mV/h). Intervención preventiva requerida.</p>';
+        document.getElementById('mRul').innerText = '3 Días';
+        document.getElementById('mRul').style.color = '#dc2626';
+      } else if(status === 'AMARILLO') {
+        badge.className = 'badge badge-yellow';
+        badge.innerText = '🟡 ADVERTENCIA';
+        diag.style.background = '#fef9c3';
+        diag.style.borderColor = '#fde047';
+        diag.innerHTML = '<strong style="color: #854d0e; font-size: 12px; display: block; margin-bottom: 2px;">⚡ Degradación Moderada</strong><p style="color: #713f12; font-size: 11px; margin: 0;">Señal RSSI baja o consumo superior a la media. Programar revisión en la siguiente ronda.</p>';
+        document.getElementById('mRul').innerText = '18 Días';
+        document.getElementById('mRul').style.color = '#d97706';
+      } else {
+        badge.className = 'badge badge-green';
+        badge.innerText = '🟢 OPERATIVO';
+        diag.style.background = '#dcfce7';
+        diag.style.borderColor = '#86efac';
+        diag.innerHTML = '<strong style="color: #166534; font-size: 12px; display: block; margin-bottom: 2px;">✅ Nodo Saludable</strong><p style="color: #14532d; font-size: 11px; margin: 0;">Valores de tensión y transmisión estables dentro del rango nominal.</p>';
+        document.getElementById('mRul').innerText = '140 Días';
+        document.getElementById('mRul').style.color = '#16a34a';
+      }
+
+      goToScreen(3);
+    }
+  </script>
+
+</body>
+</html>
